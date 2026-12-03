@@ -1,0 +1,99 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+// SQLite for local/VPS simplicity. Switch provider to "postgresql" and
+// DATABASE_URL to a Postgres connection string for production scale.
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model SiteSettings {
+  id        String   @id @default("default")
+  data      String // JSON SiteSettings
+  updatedAt DateTime @updatedAt
+}
+
+model PageContent {
+  key       String   @id // home | about | contact | services-page | gallery-meta
+  data      String // JSON blob matching content types
+  updatedAt DateTime @updatedAt
+}
+
+model Service {
+  id          String           @id @default(cuid())
+  slug        String           @unique
+  title       String
+  summary     String
+  image       String
+  icon        String
+  overview    String
+  usesIntro   String?
+  usesOutro   String?
+  sortOrder   Int              @default(0)
+  published   Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  sections    ServiceSection[]
+  uses        ServiceUse[]
+  gallery     ServiceGallery[]
+}
+
+model ServiceSection {
+  id        String  @id @default(cuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  icon      String
+  title     String
+  body      String
+  sortOrder Int     @default(0)
+}
+
+model ServiceUse {
+  id          String  @id @default(cuid())
+  serviceId   String
+  service     Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  title       String
+  description String
+  sortOrder   Int     @default(0)
+}
+
+model ServiceGallery {
+  id        String  @id @default(cuid())
+  serviceId String
+  service   Service @relation(fields: [serviceId], references: [id], onDelete: Cascade)
+  src       String
+  sortOrder Int     @default(0)
+}
+
+model GalleryImage {
+  id        String   @id @default(cuid())
+  src       String
+  alt       String
+  width     Int
+  height    Int
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  name      String
+  email     String
+  phone     String
+  service   String?
+  message   String
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
