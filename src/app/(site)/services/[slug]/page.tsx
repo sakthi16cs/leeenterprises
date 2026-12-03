@@ -12,8 +12,16 @@ import { getHomeContent, getService, getServices, getSiteSettings } from "@/lib/
 type Props = { params: Promise<{ slug: string }> };
 
 export async function generateStaticParams() {
-  const services = await getServices();
-  return services.map((s) => ({ slug: s.slug }));
+  try {
+    const services = await getServices();
+    if (services.length === 0) {
+      // Cache Components requires ≥1 param at build time (e.g. empty DB before seed).
+      return [{ slug: "__placeholder__" }];
+    }
+    return services.map((s) => ({ slug: s.slug }));
+  } catch {
+    return [{ slug: "__placeholder__" }];
+  }
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -27,6 +35,8 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ServiceDetailPage({ params }: Props) {
   const { slug } = await params;
+  if (slug === "__placeholder__") notFound();
+
   const [service, services, settings, home] = await Promise.all([
     getService(slug),
     getServices(),
